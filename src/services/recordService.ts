@@ -1,24 +1,29 @@
 import prisma from '../utils/db';
-import { RecordType } from '@prisma/client';
 
 export const getRecordsService = async (filters: any, page: number, limit: number) => {
   const skip = (page - 1) * limit;
   
-  // We will add soft delete later, so we only fetch records where deletedAt is null (if the column existed, we'll add it in commit 2)
+  // Combine user filters with the strict rule: only fetch active records
+  const activeFilters = { ...filters, deletedAt: null };
+
   const records = await prisma.financialRecord.findMany({
-    where: filters,
+    where: activeFilters,
     skip,
     take: limit,
     orderBy: { date: 'desc' },
   });
 
-  const total = await prisma.financialRecord.count({ where: filters });
+  const total = await prisma.financialRecord.count({ where: activeFilters });
 
   return { records, total, page, totalPages: Math.ceil(total / limit) };
 };
 
 export const updateRecordService = async (id: string, data: any) => {
   try {
+    // Ensure the record exists and hasn't been soft-deleted
+    const existing = await prisma.financialRecord.findFirst({ where: { id, deletedAt: null } });
+    if (!existing) throw new Error('RECORD_NOT_FOUND');
+
     return await prisma.financialRecord.update({ where: { id }, data });
   } catch (error: any) {
     if (error.code === 'P2025') throw new Error('RECORD_NOT_FOUND');
@@ -28,8 +33,15 @@ export const updateRecordService = async (id: string, data: any) => {
 
 export const deleteRecordService = async (id: string) => {
   try {
-    // For now it's a hard delete. We will make it soft delete in Phase 2.
-    return await prisma.financialRecord.delete({ where: { id } });
+    // Ensure the record exists and hasn't been soft-deleted already
+    const existing = await prisma.financialRecord.findFirst({ where: { id, deletedAt: null } });
+    if (!existing) throw new Error('RECORD_NOT_FOUND');
+
+    // SOFT DELETE: Update the deletedAt timestamp instead of removing the row
+    return await prisma.financialRecord.update({ 
+      where: { id }, 
+      data: { deletedAt: new Date() } 
+    });
   } catch (error: any) {
     if (error.code === 'P2025') throw new Error('RECORD_NOT_FOUND');
     throw error;
