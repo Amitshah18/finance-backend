@@ -19,6 +19,7 @@ A RESTful backend system for managing financial records with strict role-based a
 ---
 
 ## 📁 Project Structure
+```
 zorvyn-finance-api/
 ├── prisma/
 │   ├── schema.prisma          # Database schema and enums
@@ -38,16 +39,17 @@ zorvyn-finance-api/
 │   │   └── userRoutes.ts
 │   ├── services/
 │   │   └── recordService.ts   # Business logic + Prisma calls
+│   ├── types/                 
+│   │   ├── index.ts           # Shared TypeScript interfaces
 │   ├── utils/
 │   │   ├── db.ts              # Prisma client singleton
 │   │   └── validators.ts      # Zod validation schemas
-│   ├── types/                 # Shared TypeScript interfaces
 │   └── index.ts               # Entry point
 ├── .env
 ├── package.json
 └── tsconfig.json
 
----
+```
 
 ## 🚀 Getting Started
 
@@ -58,8 +60,8 @@ zorvyn-finance-api/
 
 ### 1. Clone & Install
 ```bash
-git clone <YOUR_GITHUB_REPO_URL_HERE>
-cd zorvyn-finance-api
+git clone https://github.com/Amitshah18/finance-backend
+cd finance-backend
 npm install
 ```
 
